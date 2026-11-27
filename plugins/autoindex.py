@@ -29,17 +29,21 @@ from util.autoindex import autoindex
 logger = logging.getLogger(__name__)
 
 # Sirf bot admins / owner ke liye, aur sirf private chat me
-admin_only = filters.create(
-    lambda _, __, m: bool(m.from_user) and is_admin_or_owner(m.from_user.id)
-)
+def _is_admin(_, __, m=None):
+    msg = m if m is not None else __
+    return bool(getattr(msg, "from_user", None)) and is_admin_or_owner(msg.from_user.id)
+
+
+admin_only = filters.create(_is_admin)
 PM_ADMIN = filters.private & admin_only
 
 # uid -> {"step": "phone"|"code"|"password", "client": Client, "phone": str, "hash": str}
 LOGIN_STATE: dict = {}
 
 
-def _login_active(_, __, m) -> bool:
-    return bool(m.from_user) and m.from_user.id in LOGIN_STATE and bool(m.text)
+def _login_active(_, __, m=None) -> bool:
+    msg = m if m is not None else __
+    return bool(getattr(msg, "from_user", None)) and msg.from_user.id in LOGIN_STATE and bool(getattr(msg, "text", None))
 
 
 login_active = filters.create(_login_active)
@@ -199,7 +203,12 @@ async def logout_cmd(client, message):
     await message.reply_text("✅ Userbot logout ho gaya aur saved session hata diya gaya.")
 
 
-@Client.on_message(filters.command("cancel") & PM_ADMIN & filters.create(lambda _, __, m: m.from_user.id in LOGIN_STATE), group=-1)
+def _has_login_state(_, __, m=None):
+    msg = m if m is not None else __
+    return bool(getattr(msg, "from_user", None)) and msg.from_user.id in LOGIN_STATE
+
+
+@Client.on_message(filters.command("cancel") & PM_ADMIN & filters.create(_has_login_state), group=-1)
 async def cancel_cmd(client, message):
     message.stop_propagation()
     await _drop_login(message.from_user.id)

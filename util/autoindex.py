@@ -165,7 +165,7 @@ class AutoIndex:
             return True
         return False
 
-    async def _media_filter(self, _, __, m: Message) -> bool:
+    async def _media_filter(self, _, m: Message) -> bool:
         if not self.enabled or not m.chat or m.chat.id not in self.routes:
             return False
         return self._is_wanted_media(m)

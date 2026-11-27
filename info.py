@@ -48,7 +48,7 @@ DELETE_CHANNELS = [int(dch) if id_pattern.search(dch) else dch for dch in enviro
 support_chat_id = environ.get('SUPPORT_CHAT_ID', '-1003867756570')  # Support group id (make sure bot is admin)
 reqst_channel = environ.get('REQST_CHANNEL_ID', '-1003648004418')  # Request channel id (make sure bot is admin)
 AUTH_CHANNEL = [int(fch) if id_pattern.search(fch) else fch for fch in environ.get('AUTH_CHANNEL', '-1002926855756').split()]
-MULTI_FSUB = [int(channel_id) for channel_id in environ.get('MULTI_FSUB', '-1001957497326 -1004300281255 -1003962772047').split() if re.match(r'^-?\d+$', channel_id)]  # Channel for force sub (make sure bot is admin)
+MULTI_FSUB = [int(channel_id) for channel_id in environ.get('MULTI_FSUB', '-1001957497326 -1004300281255 -1006044415882').split() if re.match(r'^-?\d+$', channel_id)]  # Channel for force sub (make sure bot is admin)
 
 # Must-join list. Format: "chat_id:normal chat_id:request ..."
 #  normal  -> user must be a member of that group/channel
@@ -62,7 +62,7 @@ def _parse_force_sub(raw):
             result[int(cid)] = 'request' if mode.strip().lower() == 'request' else 'normal'
     return result
 
-MAGIC_FORCE_SUB = _parse_force_sub(environ.get('FORCE_SUB_CHANNELS', '-1001957497326:normal -1004300281255:normal -1003962772047:request'))
+MAGIC_FORCE_SUB = _parse_force_sub(environ.get('FORCE_SUB_CHANNELS', '-1001957497326:normal -1004300281255:normal -1006044415882:request'))
 REQUEST_FSUB_CHATS = [cid for cid, mode in MAGIC_FORCE_SUB.items() if mode == 'request']
 
 

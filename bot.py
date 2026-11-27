@@ -7,9 +7,6 @@ import logging
 import logging.config
 import time  
 
-# Get logging configurations
-
-
 # Set up specific loggers
 logger = logging.getLogger('bot')
 pyrogram_logger = logging.getLogger("pyrogram")
@@ -89,10 +86,6 @@ async def Ftmbotzx_start():
 
         logger.info("⚡ Starting AutoIndex userbot (if session saved)...")
         await autoindex.start_saved()
-
-        # Explicitly load autoindex plugin to ensure commands are registered
-        import plugins.autoindex
-        logger.info("✅ AutoIndex plugin loaded successfully")
 
         logger.info("🔄 Setting up additional configurations...")
         if ON_HEROKU:

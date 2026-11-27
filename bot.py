@@ -90,7 +90,9 @@ async def Ftmbotzx_start():
         logger.info("⚡ Starting AutoIndex userbot (if session saved)...")
         await autoindex.start_saved()
 
-        # Plugins are loaded once by Pyrogram (plugins={"root": "plugins"}); no manual import to avoid double handlers.
+        # Explicitly load autoindex plugin to ensure commands are registered
+        import plugins.autoindex
+        logger.info("✅ AutoIndex plugin loaded successfully")
 
         logger.info("🔄 Setting up additional configurations...")
         if ON_HEROKU:

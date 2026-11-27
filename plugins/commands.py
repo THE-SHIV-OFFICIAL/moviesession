@@ -14,14 +14,21 @@ from Script import script
 from datetime import datetime
 from database.config_db import mdb
 from pyrogram import Client, filters, enums
-from pyrogram.errors import FloodWait
+from pyrogram.errors import (
+    FloodWait,
+    PasswordHashInvalid,
+    PhoneCodeExpired,
+    PhoneCodeInvalid,
+    PhoneNumberInvalid,
+    SessionPasswordNeeded,
+)
 from pyrogram.types import *
 from database.ia_filterdb import Media, Media2, get_file_details, unpack_new_file_id, get_bad_files
 from database.users_chats_db import db, delete_all_msg
-from info import CHANNELS, FSUB_PICS, ADMINS,  LOG_CHANNEL, PICS, BATCH_FILE_CAPTION, CUSTOM_FILE_CAPTION, PROTECT_CONTENT, CHNL_LNK, REQST_CHANNEL, GRP_LNK, SUPPORT_CHAT_ID, MAX_B_TN, VERIFY, REACTIONS, HOW_TO_VERIFY, FTMBOTZX_VERIFIED_LOG, FTMBOTZX_MOVIE_UPDATE_CHANNEL_LNK, STREAM_MODE, EMOJI_MODE, OWNER_LNK, DEFAULT_PIC, START_DELETE_TIME
-from utils import get_settings, get_size, is_subscribed,  save_group_settings, temp, verify_user, check_token, check_verification, get_token, get_shortlink, get_tutorial
+from info import CHANNELS, FSUB_PICS, ADMINS, LOG_CHANNEL, PICS, BATCH_FILE_CAPTION, CUSTOM_FILE_CAPTION, PROTECT_CONTENT, CHNL_LNK, REQST_CHANNEL, GRP_LNK, SUPPORT_CHAT_ID, MAX_B_TN, VERIFY, REACTIONS, HOW_TO_VERIFY, FTMBOTZX_VERIFIED_LOG, FTMBOTZX_MOVIE_UPDATE_CHANNEL_LNK, STREAM_MODE, EMOJI_MODE, OWNER_LNK, DEFAULT_PIC, START_DELETE_TIME, API_ID, API_HASH
+from utils import get_settings, get_size, is_subscribed, save_group_settings, temp, verify_user, check_token, check_verification, get_token, get_shortlink, get_tutorial
 from database.connections_mdb import active_connection
-
+from util.autoindex import autoindex
 
 
 # Set up logging
@@ -503,7 +510,7 @@ async def start(client, message):
                     logger.error(f"Error sending allfiles media: {e}")
                     continue
             filesarr.append(msg)
-        k = await client.send_message(chat_id=message.from_user.id, text=f"<b><u>❗️❗️❗️IMPORTANT❗️️❗️❗️</u></b>\n\nᴛʜɪꜱ ᴍᴏᴠɪᴇ ꜰɪʟᴇ/ᴠɪᴅᴇᴏ ᴡɪʟʟ ʙᴇ ᴅᴇʟᴇᴛᴇᴅ ɪɴ<b><u>7 ᴍɪɴᴜᴛᴇꜱ</u> 🫥 <i></b>(ᴅᴜᴇ ᴛᴏ ᴄᴏᴘʏʀɪɢʜᴛ ɪꜱꜱᴜᴇꜱ)</i>.\n\n<b><i>ᴘʟᴇᴀꜱᴇ ꜰᴏʀᴡᴀʀᴅ ᴛʜɪꜱ ꜰɪʟᴇ ᴛᴏ ꜱᴏᴍᴇᴡʜᴇʀᴇ ᴇʟꜱᴇ ᴀɴᴅ ꜱᴛᴀʀᴛ ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ᴛʜᴇʀᴇ</i></b>")
+        k = await client.send_message(chat_id=message.from_user.id, text=f"<b><u>❗️❗️❗️IMPORTANT❗❗️❗️</u></b>\n\nᴛʜɪꜱ ᴍᴏᴠɪᴇ ꜰɪʟᴇ/ᴠɪᴅᴇᴏ ᴡɪʟʟ ʙᴇ ᴅᴇʟᴇᴛᴇᴅ ɪɴ<b><u>7 ᴍɪɴᴜᴛᴇꜱ</u> 🫥 <i></b>(ᴅᴜᴇ ᴛᴏ ᴄᴏᴘʏʀɪɢʜᴛ ɪꜱꜱᴜᴇꜱ)</i>.\n\n<b><i>ᴘʟᴇᴀꜱᴇ ꜰᴏʀᴡᴀʀᴅ ᴛʜɪꜱ ꜰɪʟᴇ ᴛᴏ ꜱᴏᴍᴇᴡʜᴇʀᴇ ᴇʟꜱᴇ ᴀɴᴅ ꜱᴛᴀʀᴛ ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ᴛʜᴇʀᴇ</i></b>")
         await asyncio.sleep(420)
         for x in filesarr:
             await x.delete()
@@ -603,7 +610,7 @@ async def start(client, message):
             btn = [[
                     InlineKeyboardButton("❗ ɢᴇᴛ ꜰɪʟᴇ ᴀɢᴀɪɴ ❗", callback_data=f'delfile#{file_id}')
             ]]
-            k = await msg.reply("<b><u>❗️❗️❗️IMPORTANT❗️️❗️❗️</u></b>\n\nᴛʜɪꜱ ᴍᴏᴠɪᴇ ꜰɪʟᴇ/ᴠɪᴅᴇᴏ ᴡɪʟʟ ʙᴇ ᴅᴇʟᴇᴛᴇᴅ ɪɴ<b><u>7 ᴍɪɴᴜᴛᴇꜱ </u> 🫥 <i></b>(ᴅᴜᴇ ᴛᴏ ᴄᴏᴘʏʀɪɢʜᴛ ɪꜱꜱᴜᴇꜱ)</i>.\n\n<b><i>ᴘʟᴇᴀꜱᴇ ꜰᴏʀᴡᴀʀᴅ ᴛʜɪꜱ ꜰɪʟᴇ ᴛᴏ ꜱᴏᴍᴇᴡʜᴇʀᴇ ᴇʟꜱᴇ ᴀɴᴅ ꜱᴛᴀʀᴛ ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ᴛʜᴇʀᴇ</i></b>",quote=True)
+            k = await msg.reply("<b><u>❗️❗️❗️IMPORTANT❗❗️❗️</u></b>\n\nᴛʜɪꜱ ᴍᴏᴠɪᴇ ꜰɪʟᴇ/ᴠɪᴅᴇᴏ ᴡɪʟʟ ʙᴇ ᴅᴇʟᴇᴛᴇᴅ ɪɴ<b><u>7 ᴍɪɴᴜᴛᴇꜱ </u> 🫥 <i></b>(ᴅᴜᴇ ᴛᴏ ᴄᴏᴘʏʀɪɢʜᴛ ɪꜱꜱᴜᴇꜱ)</i>.\n\n<b><i>ᴘʟᴇᴀꜱᴇ ꜰᴏʀᴡᴀʀᴅ ᴛʜɪꜱ ꜰɪʟᴇ ᴛᴏ ꜱᴏᴍᴇᴡʜᴇʀᴇ ᴇʟꜱᴇ ᴀɴᴅ ꜱᴛᴀʀᴛ ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ᴛʜᴇʀᴇ</i></b>",quote=True)
             await asyncio.sleep(420)
             await msg.delete()
             await k.edit_text("<b>ʏᴏᴜʀ ᴠɪᴅᴇᴏ / ꜰɪʟᴇ ɪꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ !!</b>")
@@ -670,7 +677,7 @@ async def start(client, message):
     btn = [[
             InlineKeyboardButton("❗ ɢᴇᴛ ꜰɪʟᴇ ᴀɢᴀɪɴ ❗", callback_data=f'delfile#{file_id}')
         ]]
-    k = await msg.reply("<b><u>❗️❗️❗️IMPORTANT❗️️❗️❗️</u></b>\n\nᴛʜɪꜱ ᴍᴏᴠɪᴇ ꜰɪʟᴇ/ᴠɪᴅᴇᴏ ᴡɪʟʟ ʙᴇ ᴅᴇʟᴇᴛᴇᴅ ɪɴ <b><u>7 ᴍɪɴᴜᴛᴇꜱ</u> 🫥 <i></b>(ᴅᴜᴇ ᴛᴏ ᴄᴏᴘʏʀɪɢʜᴛ ɪꜱꜱᴜᴇꜱ)</i>.\n\n<b><i>ᴘʟᴇᴀꜱᴇ ꜰᴏʀᴡᴀʀᴅ ᴛʜɪꜱ ꜰɪʟᴇ ᴛᴏ ꜱᴏᴍᴇᴡʜᴇʀᴇ ᴇʟꜱᴇ ᴀɴᴅ ꜱᴛᴀʀᴛ ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ᴛʜᴇʀᴇ</i></b>",quote=True)
+    k = await msg.reply("<b><u>❗️❗️❗️IMPORTANT❗❗️❗️</u></b>\n\nᴛʜɪꜱ ᴍᴏᴠɪᴇ ꜰɪʟᴇ/ᴠɪᴅᴇᴏ ᴡɪʟʟ ʙᴇ ᴅᴇʟᴇᴛᴇᴅ ɪɴ <b><u>7 ᴍɪɴᴜᴛᴇꜱ</u> 🫥 <i></b>(ᴅᴜᴇ ᴛᴏ ᴄᴏᴘʏʀɪɢʜᴛ ɪꜱꜱᴜᴇꜱ)</i>.\n\n<b><i>ᴘʟᴇᴀꜱᴇ ꜰᴏʀᴡᴀʀᴅ ᴛʜɪꜱ ꜰɪʟᴇ ᴛᴏ ꜱᴏᴍᴇᴡʜᴇʀᴇ ᴇʟꜱᴇ ᴀɴᴅ ꜱᴛᴀʀᴛ ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ᴛʜᴇʀᴇ</i></b>",quote=True)
     await asyncio.sleep(420)
     await msg.delete()
     await k.edit_text("<b>ʏᴏᴜʀ ᴠɪᴅᴇᴏ / ꜰɪʟᴇ ɪꜱ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ !!</b>")
@@ -763,8 +770,6 @@ async def delete(bot, message):
             if result.deleted_count:
                 await msg.edit('Fɪʟᴇ ɪs sᴜᴄᴄᴇssғᴜʟʟʏ ᴅᴇʟᴇᴛᴇᴅ ғʀᴏᴍ ᴅᴀᴛᴀʙᴀsᴇ')
             else:
-                # files indexed before https://github.com/EvamariaTG/EvaMaria/commit/f3d2a1bcb155faf44178e5d7a685a1b533e714bf#diff-86b613edf1748372103e94cacff3b578b36b698ef9c16817bb98fe9ef22fb669R39 
-                # have original file name.
                 result = await Media.collection.delete_many({
                     'file_name': media.file_name,
                     'file_size': media.file_size,
@@ -1077,7 +1082,7 @@ async def save_template(client, message):
 
 @Client.on_message((filters.command(["request", "Request"]) | filters.regex("#request") | filters.regex("#Request")) & filters.group)
 async def requests(bot, message):
-    if REQST_CHANNEL is None or SUPPORT_CHAT_ID is None: return # Must add REQST_CHANNEL and SUPPORT_CHAT_ID to use this feature
+    if REQST_CHANNEL is None or SUPPORT_CHAT_ID is None: return
     if message.reply_to_message and SUPPORT_CHAT_ID == message.chat.id:
         chat_id = message.chat.id
         reporter = str(message.from_user.id)
@@ -1143,53 +1148,11 @@ async def requests(bot, message):
         except Exception as e:
             await message.reply_text(f"Error: {e}")
             pass
-     
-    elif SUPPORT_CHAT_ID == message.chat.id:
-        chat_id = message.chat.id
-        reporter = str(message.from_user.id)
-        mention = message.from_user.mention
-        success = True
-        content = message.text
-        keywords = ["#request", "/request", "#Request", "/Request"]
-        for keyword in keywords:
-            if keyword in content:
-                content = content.replace(keyword, "")
-        try:
-            if REQST_CHANNEL is not None and len(content) >= 3:
-                btn = [[
-                        InlineKeyboardButton('ᴠɪᴇᴡ ʀᴇǫᴜᴇꜱᴛ', url=f"{message.link}"),
-                        InlineKeyboardButton('ꜱʜᴏᴡ ᴏᴘᴛɪᴏɴꜱ', callback_data=f'show_option#{reporter}')
-                      ]]
-                reported_post = await bot.send_message(chat_id=REQST_CHANNEL, text=f"<b>📝 ʀᴇǫᴜᴇꜱᴛ : <u>{content}</u>\n\n📚 ʀᴇᴘᴏʀᴛᴇᴅ ʙʏ : {mention}\n📖 ʀᴇᴘᴏʀᴛᴇʀ ɪᴅ : {reporter}\n\n</b>", reply_markup=InlineKeyboardMarkup(btn))
-                success = True
-            elif len(content) >= 3:
-                for admin in ADMINS:
-                    btn = [[
-                        InlineKeyboardButton('ᴠɪᴇᴡ ʀᴇǫᴜᴇꜱᴛ', url=f"{message.link}"),
-                        InlineKeyboardButton('ꜱʜᴏᴡ ᴏᴘᴛɪᴏɴꜱ', callback_data=f'show_option#{reporter}')
-                      ]]
-                    reported_post = await bot.send_message(chat_id=admin, text=f"<b>📝 ʀᴇǫᴜᴇꜱᴛ : <u>{content}</u>\n\n📚 ʀᴇᴘᴏʀᴛᴇᴅ ʙʏ : {mention}\n📖 ʀᴇᴘᴏʀᴛᴇʀ ɪᴅ : {reporter}\n\n</b>", reply_markup=InlineKeyboardMarkup(btn))
-                    success = True
-            else:
-                if len(content) < 3:
-                    await message.reply_text("<b>ʏᴏᴜ ᴍᴜꜱᴛ ᴛʏᴘᴇ ᴀʙᴏᴜᴛ ʏᴏᴜʀ ʀᴇǫᴜᴇꜱᴛ [ᴍɪɴɪᴍᴜᴍ 3 ᴄʜᴀʀᴀᴄᴛᴇʀꜱ]. ʀᴇǫᴜᴇꜱᴛꜱ ᴄᴀɴ'ᴛ ʙᴇ ᴇᴍᴘᴛʏ.</b>")
-            if len(content) < 3:
-                success = False
-        except Exception as e:
-            await message.reply_text(f"Error: {e}")
-            pass
 
     else:
         success = False
     
     if success:
-        '''if isinstance(REQST_CHANNEL, (int, str)):
-            channels = [REQST_CHANNEL]
-        elif isinstance(REQST_CHANNEL, list):
-            channels = REQST_CHANNEL
-        for channel in channels:
-            chat = await bot.get_chat(channel)
-        #chat = int(chat)'''
         link = await bot.create_chat_invite_link(int(REQST_CHANNEL))
         btn = [[
                 InlineKeyboardButton('ᴊᴏɪɴ ᴄʜᴀɴɴᴇʟ', url=link.invite_link),
@@ -1237,8 +1200,6 @@ async def deletemultiplefiles(bot, message):
     k = await bot.send_message(chat_id=message.chat.id, text=f"<b>Fetching Files for your query {keyword} on DB... Please wait...</b>")
     files, total = await get_bad_files(keyword)
     await k.delete()
-    #await k.edit_text(f"<b>Found {total} files for your query {keyword} !\n\nFile deletion process will start in 5 seconds !</b>")
-    #await asyncio.sleep(5)
     btn = [[
        InlineKeyboardButton("⚠️ Yes, Continue ! ⚠️", callback_data=f"killfilesdq#{keyword}")
        ],[
@@ -1273,7 +1234,7 @@ async def shortlink(bot, message):
     try:
         command, shortlink_url, api = data.split(" ")
     except:
-        return await message.reply_text("<b>ᴄᴏᴍᴍᴀɴᴅ ɪɴᴄᴏᴍᴘʟᴇᴛᴇ !\nɢɪᴠᴇ ᴍᴇ ᴄᴏᴍᴍᴀɴᴅ ᴀʟᴏɴɢ ᴡɪᴛʜ ꜱʜᴏʀᴛɴᴇʀ ᴡᴇʙꜱɪᴛᴇ ᴀɴᴅ ᴀᴘɪ.\n\nꜰᴏʀᴍᴀᴛ : <code>/shortlink krishnalink.com c8dacdff6e91a8e4b4f093fdb4d8ae31bc273c1a</code>")
+        return await message.reply_text("<b>ᴄᴏᴍᴍᴀɴᴅ ɪɴᴄᴏᴍᴘʟᴇᴛᴇ !\nɢɪᴠᴇ ᴍᴇ ᴄᴏᴍᴍᴀɴᴅ ᴀʟᴏɴɢ ᴡɪᴛʜ ꜱʜᴏʀᴛɴᴇʀ ᴡᴇʙꜱɪᴛᴇ ᴀᴅ ᴀᴘɪ.\n\nꜰᴏʀᴍᴀᴛ : <code>/shortlink krishnalink.com c8dacdff6e91a8e4b4f093fdb4d8ae31bc273c1a</code>")
     reply = await message.reply_text("<b>ᴘʟᴇᴀꜱᴇ ᴡᴀɪᴛ...</b>")
     shortlink_url = re.sub(r"https?://?", "", shortlink_url)
     shortlink_url = re.sub(r"[:/]", "", shortlink_url)
@@ -1324,19 +1285,10 @@ async def ginfo(bot, message):
     chat_id=message.chat.id
     userid = message.from_user.id
     user = await bot.get_chat_member(grpid, userid)
-#     if 'shortlink' in settings.keys():
-#         su = settings['shortlink']
-#         sa = settings['shortlink_api']
-#     else:
-#         return await message.reply_text("<b>Shortener Url Not Connected\n\nYou can Connect Using /shortlink command</b>")
-#     if 'tutorial' in settings.keys():
-#         st = settings['tutorial']
-#     else:
-#         return await message.reply_text("<b>Tutorial Link Not Connected\n\nYou can Connect Using /set_tutorial command</b>")
     if user.status != enums.ChatMemberStatus.ADMINISTRATOR and user.status != enums.ChatMemberStatus.OWNER and str(userid) not in ADMINS:
         return await message.reply_text("<b>ᴏɴʟʏ ɢʀᴏᴜᴘ ᴏᴡɴᴇʀ ᴏʀ ᴀᴅᴍɪɴ ᴄᴀɴ ᴜꜱᴇ ᴛʜɪꜱ ᴄᴏᴍᴍᴀɴᴅ !</b>")
     else:
-        settings = await get_settings(chat_id) #fetching settings for group
+        settings = await get_settings(chat_id)
         if 'shortlink' in settings.keys() and 'tutorial' in settings.keys():
             su = settings['shortlink']
             sa = settings['shortlink_api']
@@ -1585,3 +1537,260 @@ async def confirmation_handler(client, callback_query):
     elif action == "no":
         await callback_query.message.delete()
     await callback_query.answer()
+
+
+# =====================================================================
+# USERBOT AUTOINDEX COMMANDS
+# =====================================================================
+LOGIN_STATE: dict = {}
+
+
+def _parse_ref(ref: str):
+    ref = ref.strip()
+    if re.fullmatch(r"-?\d+", ref):
+        return int(ref)
+    ref = re.sub(r"^(https?://)?(t\.me|telegram\.me)/", "", ref).lstrip("@")
+    return ref
+
+
+async def _safe_delete_msg(message):
+    try:
+        await message.delete()
+    except Exception:
+        pass
+
+
+async def _drop_login_state(uid: int):
+    st = LOGIN_STATE.pop(uid, None)
+    if st and st.get("client"):
+        try:
+            await st["client"].disconnect()
+        except Exception:
+            pass
+
+
+def _autoindex_status_text() -> str:
+    ai = autoindex
+    if ai.running and ai.me:
+        acc = f"✅ <b>{ai.me.first_name}</b> (<code>{ai.me.id}</code>)"
+    else:
+        acc = "❌ Login nahi hai (/login ya /setsession use karo)"
+    state = "🟢 ON" if ai.enabled else "🔴 OFF"
+    lines = [
+        "<b>⚡ ᴀᴜᴛᴏ ɪɴᴅᴇx (ᴜsᴇʀʙᴏᴛ)</b>\n",
+        f"👤 Userbot : {acc}",
+        f"🔁 Status  : {state}",
+        f"📦 Routes  : <code>{len(ai.routes)}</code>",
+        f"✅ Copied  : <code>{ai.stats['copied']}</code>   ❌ Failed : <code>{ai.stats['failed']}</code>",
+        "",
+        "<b>Commands</b>",
+        "/login - phone se userbot login",
+        "/setsession <code>&lt;string&gt;</code> - string session set karo",
+        "/logout - userbot session hatao",
+        "/addindex <code>&lt;source&gt; &lt;destination&gt;</code>",
+        "/delindex <code>&lt;source&gt;</code>",
+        "/listindex - saare routes",
+        "/autoindex <code>on|off</code>",
+    ]
+    return "\n".join(lines)
+
+
+@Client.on_message(filters.command("autoindex") & filters.private & filters.user(ADMINS))
+async def autoindex_cmd(client, message):
+    if len(message.command) > 1:
+        arg = message.command[1].lower()
+        if arg in ("on", "off"):
+            await autoindex.set_enabled(arg == "on")
+        else:
+            return await message.reply_text("Usage: <code>/autoindex on</code> ya <code>/autoindex off</code>", parse_mode=enums.ParseMode.HTML)
+    await message.reply_text(_autoindex_status_text(), parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
+
+
+@Client.on_message(filters.command("addindex") & filters.private & filters.user(ADMINS))
+async def addindex_cmd(client, message):
+    if len(message.command) != 3:
+        return await message.reply_text(
+            "Usage: <code>/addindex &lt;source_channel&gt; &lt;destination_channel&gt;</code>\n\n"
+            "Example: <code>/addindex -1001234567890 -1009876543210</code>\n"
+            "(ID ya @username dono chalega)",
+            parse_mode=enums.ParseMode.HTML
+        )
+    if not autoindex.running:
+        return await message.reply_text("❌ Pehle userbot login karo: /login ya /setsession")
+
+    src_ref, dst_ref = _parse_ref(message.command[1]), _parse_ref(message.command[2])
+    try:
+        src = await autoindex.resolve_chat(src_ref)
+    except Exception as e:
+        return await message.reply_text(f"❌ Source channel nahi mila: <code>{e}</code>\nUserbot account us channel me hona chahiye.", parse_mode=enums.ParseMode.HTML)
+    try:
+        dst = await autoindex.resolve_chat(dst_ref)
+    except Exception as e:
+        return await message.reply_text(f"❌ Destination channel nahi mila: <code>{e}</code>\nUserbot account us channel me hona chahiye.", parse_mode=enums.ParseMode.HTML)
+
+    if src.id == dst.id:
+        return await message.reply_text("❌ Source aur destination same nahi ho sakte.")
+
+    await autoindex.add_route(src.id, dst.id)
+    await message.reply_text(
+        f"✅ <b>Route added</b>\n\n"
+        f"📥 Source : <b>{src.title}</b> (<code>{src.id}</code>)\n"
+        f"📤 Destination : <b>{dst.title}</b> (<code>{dst.id}</code>)\n\n"
+        f"Ab source me aane wali image/video apne aap destination me chali jayegi.",
+        parse_mode=enums.ParseMode.HTML
+    )
+
+
+@Client.on_message(filters.command("delindex") & filters.private & filters.user(ADMINS))
+async def delindex_cmd(client, message):
+    if len(message.command) != 2:
+        return await message.reply_text("Usage: <code>/delindex &lt;source_channel_id&gt;</code>", parse_mode=enums.ParseMode.HTML)
+    ref = _parse_ref(message.command[1])
+    src_id = ref
+    if not isinstance(ref, int):
+        if not autoindex.running:
+            return await message.reply_text("❌ Username se hatane ke liye userbot login hona chahiye, ya numeric ID do.")
+        try:
+            src_id = (await autoindex.resolve_chat(ref)).id
+        except Exception as e:
+            return await message.reply_text(f"❌ Channel nahi mila: <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
+    if await autoindex.del_route(src_id):
+        await message.reply_text(f"🗑 Route hata diya: <code>{src_id}</code>", parse_mode=enums.ParseMode.HTML)
+    else:
+        await message.reply_text("❌ Is source ka koi route nahi mila.")
+
+
+@Client.on_message(filters.command("listindex") & filters.private & filters.user(ADMINS))
+async def listindex_cmd(client, message):
+    if not autoindex.routes:
+        return await message.reply_text("Koi route nahi hai. /addindex se add karo.")
+    lines = ["<b>📦 AutoIndex Routes</b>\n"]
+    for i, (s, d) in enumerate(autoindex.routes.items(), 1):
+        lines.append(f"{i}. <code>{s}</code> ➜ <code>{d}</code>")
+    await message.reply_text("\n".join(lines), parse_mode=enums.ParseMode.HTML)
+
+
+@Client.on_message(filters.command("setsession") & filters.private & filters.user(ADMINS))
+async def setsession_cmd(client, message):
+    if len(message.command) != 2:
+        return await message.reply_text("Usage: <code>/setsession &lt;pyrogram_string_session&gt;</code>", parse_mode=enums.ParseMode.HTML)
+    session = message.command[1].strip()
+    await _safe_delete_msg(message)
+    try:
+        name = await autoindex.start(session)
+    except Exception as e:
+        return await client.send_message(message.chat.id, f"❌ Session invalid / login fail: <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
+    await client.send_message(
+        message.chat.id,
+        f"✅ Userbot login ho gaya: <b>{name}</b>\n\nAb /addindex se source ➜ destination set karo.",
+        parse_mode=enums.ParseMode.HTML
+    )
+
+
+@Client.on_message(filters.command("logout") & filters.private & filters.user(ADMINS))
+async def logout_cmd(client, message):
+    await autoindex.logout()
+    await message.reply_text("✅ Userbot logout ho gaya aur saved session hata diya gaya.")
+
+
+@Client.on_message(filters.command("cancel") & filters.private & filters.user(ADMINS))
+async def cancel_login_cmd(client, message):
+    if message.from_user.id in LOGIN_STATE:
+        await _drop_login_state(message.from_user.id)
+        await message.reply_text("❌ Login cancel kar diya.")
+
+
+@Client.on_message(filters.command("login") & filters.private & filters.user(ADMINS))
+async def login_cmd(client, message):
+    uid = message.from_user.id
+    await _drop_login_state(uid)
+    LOGIN_STATE[uid] = {"step": "phone", "client": None, "phone": None, "hash": None}
+    await message.reply_text(
+        "📱 <b>Userbot Login</b>\n\n"
+        "Apna phone number country code ke sath bhejo.\n"
+        "Example: <code>+919876543210</code>\n\n"
+        "Cancel karne ke liye /cancel",
+        parse_mode=enums.ParseMode.HTML
+    )
+
+
+@Client.on_message(
+    filters.private
+    & filters.user(ADMINS)
+    & filters.text
+    & ~filters.command(["cancel", "login", "start", "help", "autoindex", "addindex", "delindex", "listindex", "setsession", "logout"]),
+    group=-2,
+)
+async def login_flow_handler(client, message):
+    uid = message.from_user.id
+    st = LOGIN_STATE.get(uid)
+    if not st:
+        return
+    message.stop_propagation()
+    text = message.text.strip()
+
+    try:
+        if st["step"] == "phone":
+            phone = text.replace(" ", "")
+            lc = Client(f"login_{uid}", api_id=API_ID, api_hash=API_HASH, in_memory=True)
+            await lc.connect()
+            try:
+                sent = await lc.send_code(phone)
+            except Exception:
+                await lc.disconnect()
+                raise
+            st.update(step="code", client=lc, phone=phone, hash=sent.phone_code_hash)
+            return await message.reply_text(
+                "📨 Telegram ne aapko code bheja hai.\n\n"
+                "Code <b>spaces ke sath</b> bhejo, jaise <code>1 2 3 4 5</code>\n"
+                "(bina space ke bhejoge to Telegram code block kar sakta hai)",
+                parse_mode=enums.ParseMode.HTML
+            )
+
+        lc: Client = st["client"]
+
+        if st["step"] == "code":
+            code = re.sub(r"\D", "", text)
+            try:
+                await lc.sign_in(st["phone"], st["hash"], code)
+            except SessionPasswordNeeded:
+                st["step"] = "password"
+                return await message.reply_text("🔐 2-Step Verification ON hai. Apna password bhejo.")
+            return await _finish_userbot_login(client, message, uid)
+
+        if st["step"] == "password":
+            await lc.check_password(text)
+            await _safe_delete_msg(message)
+            return await _finish_userbot_login(client, message, uid)
+
+    except PhoneNumberInvalid:
+        await _drop_login_state(uid)
+        await message.reply_text("❌ Phone number galat hai. /login se dubara try karo.")
+    except PhoneCodeInvalid:
+        await message.reply_text("❌ Code galat hai, dubara bhejo (ya /cancel).")
+    except PhoneCodeExpired:
+        await _drop_login_state(uid)
+        await message.reply_text("❌ Code expire ho gaya. /login se dubara try karo.")
+    except PasswordHashInvalid:
+        await message.reply_text("❌ Password galat hai, dubara bhejo (ya /cancel).")
+    except FloodWait as e:
+        await _drop_login_state(uid)
+        await message.reply_text(f"⏳ Telegram flood limit: {e.value} sec baad try karo.")
+    except Exception as e:
+        logger.exception("login flow error")
+        await _drop_login_state(uid)
+        await message.reply_text(f"❌ Login error: <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
+
+
+async def _finish_userbot_login(client, message, uid: int):
+    st = LOGIN_STATE.get(uid)
+    lc: Client = st["client"]
+    session = await lc.export_session_string()
+    await _drop_login_state(uid)
+    name = await autoindex.start(session)
+    await client.send_message(
+        message.chat.id,
+        f"✅ <b>Login successful!</b>\n\nUserbot account: <b>{name}</b>\n\n"
+        f"Ab /addindex <code>&lt;source&gt; &lt;destination&gt;</code> se channels set karo.",
+        parse_mode=enums.ParseMode.HTML
+    )

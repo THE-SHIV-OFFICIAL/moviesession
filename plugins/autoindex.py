@@ -22,31 +22,15 @@ from pyrogram.errors import (
     SessionPasswordNeeded,
 )
 
-from info import API_ID, API_HASH
-from utils import is_admin_or_owner
+from info import API_ID, API_HASH, ADMINS
 from util.autoindex import autoindex
 
 logger = logging.getLogger(__name__)
 
-# Sirf bot admins / owner ke liye, aur sirf private chat me
-def _is_admin(_, __, m=None):
-    msg = m if m is not None else __
-    return bool(getattr(msg, "from_user", None)) and is_admin_or_owner(msg.from_user.id)
-
-
-admin_only = filters.create(_is_admin)
-PM_ADMIN = filters.private & admin_only
+PM_ADMIN = filters.private & filters.user(ADMINS)
 
 # uid -> {"step": "phone"|"code"|"password", "client": Client, "phone": str, "hash": str}
 LOGIN_STATE: dict = {}
-
-
-def _login_active(_, __, m=None) -> bool:
-    msg = m if m is not None else __
-    return bool(getattr(msg, "from_user", None)) and msg.from_user.id in LOGIN_STATE and bool(getattr(msg, "text", None))
-
-
-login_active = filters.create(_login_active)
 
 
 def _parse_ref(ref: str):
@@ -100,27 +84,26 @@ def _status_text() -> str:
     return "\n".join(lines)
 
 
-@Client.on_message(filters.command("autoindex") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("autoindex") & PM_ADMIN)
 async def autoindex_cmd(client, message):
-    message.stop_propagation()
     if len(message.command) > 1:
         arg = message.command[1].lower()
         if arg in ("on", "off"):
             await autoindex.set_enabled(arg == "on")
         else:
-            return await message.reply_text("Usage: <code>/autoindex on</code> ya <code>/autoindex off</code>")
+            return await message.reply_text("Usage: <code>/autoindex on</code> ya <code>/autoindex off</code>", parse_mode=enums.ParseMode.HTML)
     await message.reply_text(_status_text(), parse_mode=enums.ParseMode.HTML, disable_web_page_preview=True)
 
 
 # ---------------------------------------------------------------------- routes
-@Client.on_message(filters.command("addindex") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("addindex") & PM_ADMIN)
 async def addindex_cmd(client, message):
-    message.stop_propagation()
     if len(message.command) != 3:
         return await message.reply_text(
             "Usage: <code>/addindex &lt;source_channel&gt; &lt;destination_channel&gt;</code>\n\n"
             "Example: <code>/addindex -1001234567890 -1009876543210</code>\n"
             "(ID ya @username dono chalega)",
+            parse_mode=enums.ParseMode.HTML,
         )
     if not autoindex.running:
         return await message.reply_text("❌ Pehle userbot login karo: /login ya /setsession")
@@ -129,11 +112,11 @@ async def addindex_cmd(client, message):
     try:
         src = await autoindex.resolve_chat(src_ref)
     except Exception as e:
-        return await message.reply_text(f"❌ Source channel nahi mila: <code>{e}</code>\nUserbot account us channel me hona chahiye.")
+        return await message.reply_text(f"❌ Source channel nahi mila: <code>{e}</code>\nUserbot account us channel me hona chahiye.", parse_mode=enums.ParseMode.HTML)
     try:
         dst = await autoindex.resolve_chat(dst_ref)
     except Exception as e:
-        return await message.reply_text(f"❌ Destination channel nahi mila: <code>{e}</code>\nUserbot account us channel me hona chahiye.")
+        return await message.reply_text(f"❌ Destination channel nahi mila: <code>{e}</code>\nUserbot account us channel me hona chahiye.", parse_mode=enums.ParseMode.HTML)
 
     if src.id == dst.id:
         return await message.reply_text("❌ Source aur destination same nahi ho sakte.")
@@ -143,15 +126,15 @@ async def addindex_cmd(client, message):
         f"✅ <b>Route added</b>\n\n"
         f"📥 Source : <b>{src.title}</b> (<code>{src.id}</code>)\n"
         f"📤 Destination : <b>{dst.title}</b> (<code>{dst.id}</code>)\n\n"
-        f"Ab source me aane wali image/video apne aap destination me chali jayegi."
+        f"Ab source me aane wali image/video apne aap destination me chali jayegi.",
+        parse_mode=enums.ParseMode.HTML,
     )
 
 
-@Client.on_message(filters.command("delindex") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("delindex") & PM_ADMIN)
 async def delindex_cmd(client, message):
-    message.stop_propagation()
     if len(message.command) != 2:
-        return await message.reply_text("Usage: <code>/delindex &lt;source_channel_id&gt;</code>")
+        return await message.reply_text("Usage: <code>/delindex &lt;source_channel_id&gt;</code>", parse_mode=enums.ParseMode.HTML)
     ref = _parse_ref(message.command[1])
     src_id = ref
     if not isinstance(ref, int):
@@ -160,64 +143,56 @@ async def delindex_cmd(client, message):
         try:
             src_id = (await autoindex.resolve_chat(ref)).id
         except Exception as e:
-            return await message.reply_text(f"❌ Channel nahi mila: <code>{e}</code>")
+            return await message.reply_text(f"❌ Channel nahi mila: <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
     if await autoindex.del_route(src_id):
-        await message.reply_text(f"🗑 Route hata diya: <code>{src_id}</code>")
+        await message.reply_text(f"🗑 Route hata diya: <code>{src_id}</code>", parse_mode=enums.ParseMode.HTML)
     else:
         await message.reply_text("❌ Is source ka koi route nahi mila.")
 
 
-@Client.on_message(filters.command("listindex") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("listindex") & PM_ADMIN)
 async def listindex_cmd(client, message):
-    message.stop_propagation()
     if not autoindex.routes:
         return await message.reply_text("Koi route nahi hai. /addindex se add karo.")
     lines = ["<b>📦 AutoIndex Routes</b>\n"]
     for i, (s, d) in enumerate(autoindex.routes.items(), 1):
         lines.append(f"{i}. <code>{s}</code> ➜ <code>{d}</code>")
-    await message.reply_text("\n".join(lines))
+    await message.reply_text("\n".join(lines), parse_mode=enums.ParseMode.HTML)
 
 
 # ------------------------------------------------------------- session / login
-@Client.on_message(filters.command("setsession") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("setsession") & PM_ADMIN)
 async def setsession_cmd(client, message):
-    message.stop_propagation()
     if len(message.command) != 2:
-        return await message.reply_text("Usage: <code>/setsession &lt;pyrogram_string_session&gt;</code>")
+        return await message.reply_text("Usage: <code>/setsession &lt;pyrogram_string_session&gt;</code>", parse_mode=enums.ParseMode.HTML)
     session = message.command[1].strip()
-    await _safe_delete(message)  # session string chat me na rahe
+    await _safe_delete(message)
     try:
         name = await autoindex.start(session)
     except Exception as e:
-        return await client.send_message(message.chat.id, f"❌ Session invalid / login fail: <code>{e}</code>")
+        return await client.send_message(message.chat.id, f"❌ Session invalid / login fail: <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
     await client.send_message(
         message.chat.id,
         f"✅ Userbot login ho gaya: <b>{name}</b>\n\nAb /addindex se source ➜ destination set karo.",
+        parse_mode=enums.ParseMode.HTML,
     )
 
 
-@Client.on_message(filters.command("logout") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("logout") & PM_ADMIN)
 async def logout_cmd(client, message):
-    message.stop_propagation()
     await autoindex.logout()
     await message.reply_text("✅ Userbot logout ho gaya aur saved session hata diya gaya.")
 
 
-def _has_login_state(_, __, m=None):
-    msg = m if m is not None else __
-    return bool(getattr(msg, "from_user", None)) and msg.from_user.id in LOGIN_STATE
-
-
-@Client.on_message(filters.command("cancel") & PM_ADMIN & filters.create(_has_login_state), group=-1)
+@Client.on_message(filters.command("cancel") & PM_ADMIN)
 async def cancel_cmd(client, message):
-    message.stop_propagation()
-    await _drop_login(message.from_user.id)
-    await message.reply_text("❌ Login cancel kar diya.")
+    if message.from_user.id in LOGIN_STATE:
+        await _drop_login(message.from_user.id)
+        await message.reply_text("❌ Login cancel kar diya.")
 
 
-@Client.on_message(filters.command("login") & PM_ADMIN, group=-1)
+@Client.on_message(filters.command("login") & PM_ADMIN)
 async def login_cmd(client, message):
-    message.stop_propagation()
     uid = message.from_user.id
     await _drop_login(uid)
     LOGIN_STATE[uid] = {"step": "phone", "client": None, "phone": None, "hash": None}
@@ -225,17 +200,23 @@ async def login_cmd(client, message):
         "📱 <b>Userbot Login</b>\n\n"
         "Apna phone number country code ke sath bhejo.\n"
         "Example: <code>+919876543210</code>\n\n"
-        "Cancel karne ke liye /cancel"
+        "Cancel karne ke liye /cancel",
+        parse_mode=enums.ParseMode.HTML,
     )
 
 
-@Client.on_message(PM_ADMIN & login_active & ~filters.command(["cancel", "login"]), group=-1)
+@Client.on_message(
+    PM_ADMIN
+    & filters.text
+    & ~filters.command(["cancel", "login", "start", "help", "autoindex", "addindex", "delindex", "listindex", "setsession", "logout"]),
+    group=-2,
+)
 async def login_flow(client, message):
-    message.stop_propagation()
     uid = message.from_user.id
     st = LOGIN_STATE.get(uid)
     if not st:
         return
+    message.stop_propagation()
     text = message.text.strip()
 
     try:
@@ -253,7 +234,8 @@ async def login_flow(client, message):
             return await message.reply_text(
                 "📨 Telegram ne aapko code bheja hai.\n\n"
                 "Code <b>spaces ke sath</b> bhejo, jaise <code>1 2 3 4 5</code>\n"
-                "(bina space ke bhejoge to Telegram code block kar sakta hai)"
+                "(bina space ke bhejoge to Telegram code block kar sakta hai)",
+                parse_mode=enums.ParseMode.HTML,
             )
 
         lc: Client = st["client"]
@@ -271,7 +253,7 @@ async def login_flow(client, message):
         # ---- Step 3: 2FA password
         if st["step"] == "password":
             await lc.check_password(text)
-            await _safe_delete(message)  # password chat me na rahe
+            await _safe_delete(message)
             return await _finish_login(client, message, uid)
 
     except PhoneNumberInvalid:
@@ -290,7 +272,7 @@ async def login_flow(client, message):
     except Exception as e:
         logger.exception("login flow error")
         await _drop_login(uid)
-        await message.reply_text(f"❌ Login error: <code>{e}</code>")
+        await message.reply_text(f"❌ Login error: <code>{e}</code>", parse_mode=enums.ParseMode.HTML)
 
 
 async def _finish_login(client, message, uid: int):
@@ -303,4 +285,5 @@ async def _finish_login(client, message, uid: int):
         message.chat.id,
         f"✅ <b>Login successful!</b>\n\nUserbot account: <b>{name}</b>\n\n"
         f"Ab /addindex <code>&lt;source&gt; &lt;destination&gt;</code> se channels set karo.",
+        parse_mode=enums.ParseMode.HTML,
     )
